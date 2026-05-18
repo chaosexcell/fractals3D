@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>곱셈 프랙탈 생성기 (3D 정육면체 6면 복합체 추가판)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fb; min-height: 100vh; padding: 2rem; color: #1a1a1a; font-size: 14px; }
+.app { max-width: 1100px; margin: 0 auto; display: block; }
+
+.header-area { width: 100%; margin-bottom: 1.5rem; display: block; }
+.app-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; color: #1a1a1a; }
+.app-sub { font-size: 13px; color: #666; }
+
+.tabs { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 1.25rem; overflow-x: auto; width: 100%; background: transparent; }
+.tab-btn { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; background: none; border: none; color: #888; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+.tab-btn.on { color: #185FA5; border-bottom-color: #185FA5; font-weight: 600; }
+.tab-btn:hover:not(.on) { color: #333; }
+
+.main { display: grid; grid-template-columns: 220px 1fr; gap: 1.25rem; align-items: start; width: 100%; }
+.left-panel { background: #fff; border: 1px solid #e0e4ea; border-radius: 12px; padding: 1rem; width: 100%; }
+.plabel { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; margin-top: 12px; }
+.plabel:first-child { margin-top: 0; }
+
+.cell-grid { display: grid; gap: 3px; margin-bottom: 1rem; user-select: none; }
+.cell { width: var(--cell-px, 28px); height: var(--cell-px, 28px); border-radius: 5px; cursor: pointer; background: #f0f2f5; border: 1px solid #dde0e6; transition: background 0.1s, transform 0.08s; }
+.cell.on { background: #1877c8; border-color: #1560a8; }
+.cell:hover { transform: scale(1.1); border-color: #aaa; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 1rem; }
+.preset-btn { font-size: 11px; padding: 4px 9px; cursor: pointer; border: 1px solid #ddd; border-radius: 5px; background: #f5f5f5; color: #666; transition: all 0.1s; }
+.preset-btn:hover { color: #333; border-color: #aaa; background: #eee; }
+
+.clear-btn { width: 100%; padding: 7px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px; background: #f5f5f5; color: #666; font-size: 12px; cursor: pointer; transition: all 0.1s; }
+.clear-btn:hover { color: #333; background: #eee; }
+
+.color-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.color-row label { font-size: 12px; color: #666; flex: 1; }
+.color-row input[type=color] { width: 36px; height: 28px; border-radius: 5px; border: 1px solid #ddd; padding: 2px; cursor: pointer; background: none; }
+
+.gen-btn { width: 100%; padding: 10px; background: #185FA5; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.gen-btn:hover { background: #0c447c; }
+
+.right-panel { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.card { background: #fff; border: 1px solid #e0e4ea; border-radius: 12px; padding: 1rem 1.25rem; }
+.card-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+
+.stages-row { display: grid; grid-template-columns: 1fr 1.3fr 1.9fr; gap: 1rem; align-items: start; }
+.stage-box { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.stage-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.canvas-container { width: 100%; display: flex; justify-content: center; align-items: center; background: #f8f9fb; border: 1px solid #e8eaf0; border-radius: 8px; padding: 10px; overflow: hidden; box-sizing: border-box; }
+.canvas-container canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.dl-btn { font-size: 11px; padding: 4px 12px; background: #fff; color: #185FA5; border: 1px solid #185FA5; border-radius: 5px; cursor: pointer; transition: background 0.15s; }
+.dl-btn:hover { background: #e8f1fb; }
+
+.view-3d-wrapper { width: 100%; height: 380px; background: #f8f9fb; border: 1px solid #e8eaf0; border-radius: 8px; position: relative; overflow: hidden; }
+.view-3d-wrapper canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.view-3d-wrapper canvas:active { cursor: grabbing; }
+.controls-3d { display: flex; gap: 12px; align-items: center; margin-top: 10px; font-size: 12px; color: #555; }
+.select-3d { padding: 4px 8px; border-radius: 5px; border: 1px solid #ddd; background: #fff; font-size: 12px; cursor: pointer; }
+
+.glb-btn { padding: 6px 14px; background: #28a745; color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.glb-btn:hover { background: #1e7e34; }
+.glb-blue-btn { padding: 6px 14px; background: #117a8b; color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.glb-blue-btn:hover { background: #136a7a; }
+.glb-orange-btn { padding: 6px 14px; background: #d9534f; color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.glb-orange-btn:hover { background: #c9302c; }
+
+.stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stat-table th { font-size: 11px; font-weight: 600; color: #999; text-align: center; padding: 7px 8px; border-bottom: 1px solid #eee; background: #fafafa; }
+.stat-table td { text-align: center; padding: 8px; border-bottom: 1px solid #f0f0f0; color: #1a1a1a; }
+.stat-table tr:last-child td { border-bottom: none; background: #f7f9fc; font-weight: 500; }
+.stat-table td.hi { color: #185FA5; font-weight: 600; }
+
+.dim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.dim-card { background: #f7f9fc; border-radius: 10px; padding: 1rem 1.1rem; }
+.dim-card-title { font-size: 11px; color: #999; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.dim-value { font-size: 28px; font-weight: 600; color: #185FA5; letter-spacing: -0.02em; margin-bottom: 6px; }
+.dim-formula { font-size: 12px; color: #555; line-height: 1.8; }
+.dim-bar { height: 6px; border-radius: 3px; background: #dde4ee; margin-top: 10px; overflow: hidden; }
+.dim-fill { height: 100%; border-radius: 3px; background: #185FA5; transition: width 0.4s ease; }
+
+@media (max-width: 720px) {
+  .main { grid-template-columns: 1fr; }
+  .stages-row { grid-template-columns: 1fr; }
+  .dim-grid { grid-template-columns: 1fr; }
+  body { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header-area">
+    <div class="app-title">곱셈 프랙탈 생성기</div>
+    <div class="app-sub">1단계를 입력하면 실시간으로 단계별 단면과 완전히 독립된 세 가지 버전의 3D 공간 시각화가 출력됩니다.</div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="main">
+    <div class="left-panel">
+      <div class="plabel">1단계 행렬</div>
+      <div class="cell-grid" id="cellGrid"></div>
+      <div class="plabel">프리셋</div>
+      <div class="presets" id="presets"></div>
+      <button class="clear-btn" onclick="clearAll()">전체 지우기</button>
+      <div class="plabel">색상</div>
+      <div class="color-row"><label>셀 색상</label><input type="color" id="cellColor" value="#1877c8" oninput="generateAll()"></div>
+      <div class="color-row"><label>배경 색상</label><input type="color" id="bgColor" value="#f0f4fa" oninput="generateAll()"></div>
+      <button class="gen-btn" onclick="generateAll()">전체 생성</button>
+    </div>
+
+    <div class="right-panel">
+      <div class="card">
+        <div class="card-title">단계별 프랙탈 단면</div>
+        <div class="stages-row">
+          <div class="stage-box">
+            <div class="stage-label">1단계</div>
+            <div class="canvas-container" id="wrap1"><canvas id="fc1"></canvas></div>
+            <button class="dl-btn" onclick="downloadCanvas('fc1',1)">PNG 저장</button>
+          </div>
+          <div class="stage-box">
+            <div class="stage-label">2단계</div>
+            <div class="canvas-container" id="wrap2"><canvas id="fc2"></canvas></div>
+            <button class="dl-btn" onclick="downloadCanvas('fc2',2)">PNG 저장</button>
+          </div>
+          <div class="stage-box">
+            <div class="stage-label">3단계</div>
+            <div class="canvas-container" id="wrap3"><canvas id="fc3"></canvas></div>
+            <button class="dl-btn" onclick="downloadCanvas('fc3',3)">PNG 저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3차원 입체 시각화 (기존: Y축 90도 회전 결합)</span>
+          <button class="glb-btn" onclick="saveGLB(1)">3D GLB 파일 저장</button>
+        </div>
+        <div class="view-3d-wrapper">
+          <canvas id="ctx3dY"></canvas>
+        </div>
+        <div class="controls-3d">
+          <label>입체화 단계 선택:</label>
+          <select id="stage3DSelect" class="select-3d" onchange="renderAll3D()">
+            <option value="1">1단계 입체 합</option>
+            <option value="2">2단계 입체 합</option>
+            <option value="3" selected>3단계 입체 합</option>
+          </select>
+          <span>* 마우스 드래그로 각도 회전 탐색 및 마우스 휠로 확대/축소가 가능합니다.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3차원 다축 공간 교차 시각화 (추가: 중심 공유 - X축 & Y축 90도 회전합 복합체)</span>
+          <button class="glb-blue-btn" onclick="saveGLB(2)">다축 결합 GLB 저장</button>
+        </div>
+        <div class="view-3d-wrapper">
+          <canvas id="ctx3dAxis"></canvas>
+        </div>
+        <div class="controls-3d">
+          <label>입체화 단계 선택:</label>
+          <select id="stage3DAxisSumSelect" class="select-3d" onchange="renderAll3D()">
+            <option value="1">1단계 다축 교차합</option>
+            <option value="2">2단계 다축 교차합</option>
+            <option value="3" selected>3단계 다축 교차합</option>
+          </select>
+          <span>* X축/Y축/Z축 사방 축으로 교차 배치하여 입체 구성을 극대화한 형태입니다.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3차원 정육면체 6면 스킨 복합 시각화 (요청: 단면을 6개 면으로 삼는 정육면체 구조)</span>
+          <button class="glb-orange-btn" onclick="saveGLB(3)">정육면체 스킨 GLB 저장</button>
+        </div>
+        <div class="view-3d-wrapper">
+          <canvas id="ctx3dCubeSkin"></canvas>
+        </div>
+        <div class="controls-3d">
+          <label>입체화 단계 선택:</label>
+          <select id="stage3DCubeSelect" class="select-3d" onchange="renderAll3D()">
+            <option value="1">1단계 정육면체 스킨</option>
+            <option value="2">2단계 정육면체 스킨</option>
+            <option value="3" selected>3단계 정육면체 스킨</option>
+          </select>
+          <span>* 생성된 프랙탈 단면을 정육면체의 상/하/좌/우/앞/뒤 6개 외벽면 전체에 입힌 껍질 구조입니다.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">단계별 개수와 넓이</div>
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>단계</th>
+              <th>개수</th>
+              <th>한 개 넓이</th>
+              <th>단계별 넓이</th>
+            </tr>
+          </thead>
+          <tbody id="statBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">차원 분석</div>
+        <div class="dim-grid">
+          <div class="dim-card">
+            <div class="dim-card-title">자기닮음 차원</div>
+            <div class="dim-value" id="selfSimDim">—</div>
+            <div class="dim-formula" id="selfSimFormula">D = log N / log r</div>
+            <div class="dim-bar"><div class="dim-fill" id="selfSimBar" style="width:0%"></div></div>
+          </div>
+          <div class="dim-card">
+            <div class="dim-card-title">상자 차원</div>
+            <div class="dim-value" id="boxDim">—</div>
+            <div class="dim-formula" id="boxFormula">D = log N(ε) / log(1/ε)</div>
+            <div class="dim-bar"><div class="dim-fill" id="boxBar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const SIZES = [3,4,5,6,7,8,9];
+let curSize = 3;
+let matrices = {};
+SIZES.forEach(s => { matrices[s] = Array.from({length:s}, () => new Array(s).fill(0)); });
+matrices[3] = [[0,1,0],[1,1,1],[0,1,0]]; // 기본 십자 패턴 고정
+
+const presetsPerSize = {
+  3:['시어핀스키','십자형','대각선','모서리'],
+  4:['전체','테두리','체커','대각선'],
+  5:['전체','테두리','십자','중앙빈'],
+  6:['전체','테두리','체커','대각선'],
+  7:['전체','테두리','십자','중앙빈'],
+  8:['전체','테두리','체커','점프'],
+  9:['전체','테두리','십자','코너'],
+};
+
+// 마우스 카메라 회전 제어 변수 (3번 뷰어용 추가)
+let rotX1 = -0.5, rotY1 = 0.5, zoom1 = 1.0;
+let rotX2 = -0.5, rotY2 = 0.5, zoom2 = 1.0;
+let rotX3 = -0.5, rotY3 = 0.5, zoom3 = 1.0;
+let isInteracting = false, lastMouseX, lastMouseY, activeCanvasNum = 0;
+
+function getPresetMatrix(name, size) {
+  const m = Array.from({length:size}, () => new Array(size).fill(0));
+  if (size === 3) {
+    const p = {'시어핀스키':[[1,1,1],[1,0,1],[1,1,1]],'십자형':[[0,1,0],[1,1,1],[0,1,0]],'대각선':[[1,0,1],[0,1,0],[1,0,1]],'모서리':[[1,0,1],[0,0,0],[1,0,1]]};
+    return p[name] ? p[name].map(r=>[...r]) : null;
+  }
+  if (name==='전체') return m.map(r=>r.fill(1));
+  if (name==='테두리') { for(let i=0;i<size;i++) for(let j=0;j<size;j++) if(i===0||i===size-1||j===0||j===size-1) m[i][j]=1; return m; }
+  if (name==='체커') { for(let i=0;i<size;i++) for(let j=0;j<size;j++) m[i][j]=(i+j)%2; return m; }
+  if (name==='십자') { const mid=Math.floor(size/2); for(let i=0;i<size;i++){m[mid][i]=1;m[i][mid]=1;} return m; }
+  if (name==='중앙빈') { m.forEach(r=>r.fill(1)); const s2=Math.floor(size/3),e=size-s2; for(let i=s2;i<e;i++) for(let j=s2;j<e;j++) m[i][j]=0; return m; }
+  if (name==='대각선') { for(let i=0;i<size;i++){m[i][i]=1;m[i][size-1-i]=1;} return m; }
+  if (name==='점프') { for(let i=0;i<size;i++) for(let j=0;j<size;j++) if((i+j)%3!==1) m[i][j]=1; return m; }
+  if (name==='코너') { [[0,0],[0,size-1],[size-1,0],[size-1,size-1]].forEach(([r,c])=>m[r][c]=1); return m; }
+  return null;
+}
+
+function buildTabs() {
+  const el = document.getElementById('tabs'); if(!el) return; el.innerHTML = '';
+  SIZES.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'tab-btn' + (s===curSize?' on':'');
+    b.textContent = s+'×'+s;
+    b.onclick = () => switchSize(s);
+    el.appendChild(b);
+  });
+}
+
+function switchSize(s) {
+  curSize = s;
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('on', SIZES[i]===s));
+  buildCellGrid(); buildPresets(); generateAll();
+}
+
+function buildCellGrid() {
+  const el = document.getElementById('cellGrid'); if(!el) return;
+  const s = curSize;
+  const cellPx = s <= 4 ? 28 : s <= 6 ? 22 : s <= 7 ? 18 : 15;
+  document.documentElement.style.setProperty('--cell-px', cellPx + 'px');
+  el.style.gridTemplateColumns = `repeat(${s}, ${cellPx}px)`;
+  el.innerHTML = '';
+  const mat = matrices[s];
+  let isDragging = false, dragValue = 0;
+  for (let r=0; r<s; r++) for (let c=0; c<s; c++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (mat[r][c]?' on':'');
+    cell.dataset.r = r; cell.dataset.c = c;
+    cell.addEventListener('mousedown', function(e) {
+      e.preventDefault(); isDragging = true;
+      dragValue = matrices[curSize][+this.dataset.r][+this.dataset.c] ? 0 : 1;
+      toggleCell(this, +this.dataset.r, +this.dataset.c, dragValue);
+      generateAll();
+    });
+    cell.addEventListener('mouseenter', function() {
+      if (!isDragging) return;
+      toggleCell(this, +this.dataset.r, +this.dataset.c, dragValue);
+      generateAll();
+    });
+    el.appendChild(cell);
+  }
+  document.addEventListener('mouseup', () => { isDragging = false; });
+}
+
+function toggleCell(cellEl, r, c, val) {
+  const v = (val !== undefined) ? val : (matrices[curSize][r][c] ? 0 : 1);
+  matrices[curSize][r][c] = v;
+  cellEl.classList.toggle('on', v === 1);
+}
+
+function buildPresets() {
+  const el = document.getElementById('presets'); if(!el) return; el.innerHTML = '';
+  (presetsPerSize[curSize]||[]).forEach(name => {
+    const b = document.createElement('button');
+    b.className = 'preset-btn'; b.textContent = name;
+    b.onclick = () => { const m = getPresetMatrix(name, curSize); if(m){matrices[curSize]=m;buildCellGrid();generateAll();} };
+    el.appendChild(b);
+  });
+}
+
+function clearAll() {
+  matrices[curSize] = Array.from({length:curSize}, () => new Array(curSize).fill(0));
+  buildCellGrid(); generateAll();
+}
+
+function buildFractal(base, depth) {
+  const s = base.length;
+  if (depth === 1) return base.map(r=>[...r]);
+  const sub = buildFractal(base, depth-1);
+  const n = sub.length;
+  const size = n * s;
+  const result = Array.from({length:size}, () => new Array(size).fill(0));
+  for (let br=0;br<s;br++) for (let bc=0;bc<s;bc++) {
+    if (!base[br][bc]) continue;
+    for (let r=0;r<n;r++) for (let c=0;c<n;c++) result[br*n+r][bc*n+c] = sub[r][c];
+  }
+  return result;
+}
+
+function getCellSize(gridN, depth) {
+  const isMid  = curSize >= 6 && curSize < 7;
+  const isLarge = curSize >= 7;
+  let maxWidths, maxCell1, maxCell2, maxCell3;
+  if (isLarge) {
+    maxWidths = { 1: 70, 2: 120, 3: 500 };
+    maxCell1 = 14; maxCell2 = 12; maxCell3 = 7;
+  } else if (isMid) {
+    maxWidths = { 1: 90, 2: 200, 3: 280 };
+    maxCell1 = 18; maxCell2 = 20; maxCell3 = 6;
+  } else {
+    maxWidths = { 1: 140, 2: 180, 3: 260 };
+    maxCell1 = 36; maxCell2 = 14; maxCell3 = 6;
+  }
+  const maxW = maxWidths[depth] || 200;
+  const maxCell = depth === 1 ? maxCell1 : (depth === 2 ? maxCell2 : maxCell3);
+  return Math.max(1, Math.min(maxCell, Math.floor(maxW / gridN)));
+}
+
+function drawStage(canvasId, base, depth) {
+  const grid = buildFractal(base, depth);
+  const n = grid.length;
+  const cellColor = document.getElementById('cellColor').value;
+  const bgColor = document.getElementById('bgColor').value;
+  const canvas = document.getElementById(canvasId); if(!canvas) return 0;
+  const cs    = getCellSize(n, depth);
+  const drawn = n * cs;
+  canvas.width  = drawn;
+  canvas.height = drawn;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, drawn, drawn);
+  ctx.fillStyle = cellColor;
+  for (let r=0;r<n;r++) for (let c=0;c<n;c++)
+    if(grid[r][c]) ctx.fillRect(c*cs, r*cs, cs, cs);
+  return 0;
+}
+
+function countCells(matrix, depth) {
+  let N = 0;
+  for(let r=0; r<matrix.length; r++) {
+    for(let c=0; c<matrix[r].length; c++) {
+      if(matrix[r][c]) N++;
+    }
+  }
+  return Math.pow(N, depth);
+}
+
+/* 3D 렌더링 엔진 코어 (모드 3 정육면체 6면 스킨 매핑 기술 포함) */
+function draw3DCore(canvasId, mode) {
+  const canvas = document.getElementById(canvasId); if (!canvas) return;
+  const pContainer = canvas.parentElement;
+  const width = pContainer.clientWidth;
+  const height = pContainer.clientHeight;
+  canvas.width = width;
+  canvas.height = height;
+  
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = document.getElementById('bgColor').value;
+  ctx.fillRect(0, 0, width, height);
+
+  let stageId = 'stage3DSelect';
+  if (mode === 2) stageId = 'stage3DAxisSumSelect';
+  if (mode === 3) stageId = 'stage3DCubeSelect';
+
+  const stage = parseInt(document.getElementById(stageId).value) || 3;
+  const base = matrices[curSize];
+  const grid = buildFractal(base, stage);
+  const n = grid.length;
+  const offset = n / 2;
+
+  let voxels = [];
+  const addVoxel = (x, y, z) => {
+    if (!voxels.some(v => v.x === x && v.y === y && v.z === z)) {
+      voxels.push({ x, y, z });
+    }
+  };
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (grid[r][c] === 1) {
+        const u = c - offset + 0.5;
+        const v = r - offset + 0.5;
+        const faceDist = offset; // 정육면체 외벽 거리 변수
+
+        if (mode === 1) {
+          addVoxel(u, 0, v);
+          addVoxel(-v, 0, u);
+        } else if (mode === 2) {
+          addVoxel(u, 0, v);
+          addVoxel(-v, 0, u);
+          addVoxel(u, v, 0);
+          addVoxel(0, u, v);
+        } else if (mode === 3) {
+          // 정육면체 정직교 6개 외부 스킨 레이어 동적 투사
+          addVoxel(u, v, faceDist);   // 앞면 (Front)
+          addVoxel(u, v, -faceDist);  // 뒷면 (Back)
+          addVoxel(u, faceDist, v);   // 윗면 (Top)
+          addVoxel(u, -faceDist, v);  // 아랫면 (Bottom)
+          addVoxel(faceDist, u, v);   // 우측면 (Right)
+          addVoxel(-faceDist, u, v);  // 좌측면 (Left)
+        }
+      }
+    }
+  }
+
+  // 각 모드별 독립 회전각 및 줌 스케일 매칭
+  const rx = mode === 1 ? rotX1 : (mode === 2 ? rotX2 : rotX3);
+  const ry = mode === 1 ? rotY1 : (mode === 2 ? rotY2 : rotY3);
+  const zm = mode === 1 ? zoom1 : (mode === 2 ? zoom2 : zoom3);
+
+  const cosX = Math.cos(rx), sinX = Math.sin(rx);
+  const cosY = Math.cos(ry), sinY = Math.sin(ry);
+
+  let renderedProjected = [];
+  // 정육면체 모드는 전체 부피감 조절을 위해 스케일 인자 미세 보정
+  const viewScale = Math.min(width, height) * 0.45 * (zm / (n * (mode === 3 ? 1.1 : 0.7)));
+
+  voxels.forEach(v => {
+    let x1 = v.x, y1 = v.y, z1 = v.z;
+    let x2 = x1 * cosY - z1 * sinY;
+    let z2 = x1 * sinY + z1 * cosY;
+    let y3 = y1 * cosX - z2 * sinX;
+    let z3 = y1 * sinX + z2 * cosX;
+
+    const distance = n * 2.5;
+    const perspective = (distance) / (distance + z3);
+    const screenX = width / 2 + x2 * viewScale * perspective;
+    const screenY = height / 2 - y3 * viewScale * perspective;
+    const size = Math.max(1, viewScale * perspective * 0.95);
+
+    renderedProjected.push({ sx: screenX, sy: screenY, sz: z3, size: size });
+  });
+
+  renderedProjected.sort((a, b) => b.sz - a.sz);
+
+  const hex = document.getElementById('cellColor').value;
+  ctx.strokeStyle = "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 0.5;
+
+  renderedProjected.forEach(p => {
+    const shadeFactor = Math.min(1.2, Math.max(0.5, 1.0 - p.sz / (n * 1.8)));
+    ctx.fillStyle = applyShade(hex, shadeFactor);
+    ctx.fillRect(p.sx - p.size / 2, p.sy - p.size / 2, p.size, p.size);
+    ctx.strokeRect(p.sx - p.size / 2, p.sy - p.size / 2, p.size, p.size);
+  });
+}
+
+function applyShade(hex, factor) {
+  let r = parseInt(hex.slice(1, 3), 16) * factor;
+  let g = parseInt(hex.slice(3, 5), 16) * factor;
+  let b = parseInt(hex.slice(5, 7), 16) * factor;
+  r = Math.min(255, Math.max(0, r));
+  g = Math.min(255, Math.max(0, g));
+  b = Math.min(255, Math.max(0, b));
+  return `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`;
+}
+
+function renderAll3D() {
+  draw3DCore('ctx3dY', 1);
+  draw3DCore('ctx3dAxis', 2);
+  draw3DCore('ctx3dCubeSkin', 3);
+}
+
+function animationStep() {
+  if (!isInteracting) {
+    rotY1 += 0.006;
+    rotY2 += 0.005; rotX2 = -0.5 + Math.sin(rotY2 * 0.5) * 0.1;
+    rotY3 += 0.004; rotX3 = -0.4 + Math.cos(rotY3 * 0.4) * 0.08; // 정육면체 회전선 분할 루프
+    renderAll3D();
+  }
+  requestAnimationFrame(animationStep);
+}
+
+/* GLB 메쉬 압축 바이너리 내보내기 확장 (모드 3 대응 완벽 지원) */
+function saveGLB(mode) {
+  let stageId = 'stage3DSelect';
+  if (mode === 2) stageId = 'stage3DAxisSumSelect';
+  if (mode === 3) stageId = 'stage3DCubeSelect';
+
+  const stage = parseInt(document.getElementById(stageId).value) || 3;
+  const base = matrices[curSize];
+  const grid = buildFractal(base, stage);
+  const n = grid.length;
+  const offset = n / 2;
+  const colorHex = document.getElementById('cellColor').value;
+
+  let cubes = [];
+  const checkAndAdd = (x, y, z) => {
+    if (!cubes.some(c => c[0]===x && c[1]===y && c[2]===z)) cubes.push([x, y, z]);
+  };
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (grid[r][c] === 1) {
+        const u = c - offset + 0.5;
+        const v = r - offset + 0.5;
+        const faceDist = offset;
+
+        if (mode === 1) {
+          checkAndAdd(u, 0, v); checkAndAdd(-v, 0, u);
+        } else if (mode === 2) {
+          checkAndAdd(u, 0, v); checkAndAdd(-v, 0, u); checkAndAdd(u, v, 0); checkAndAdd(0, u, v);
+        } else if (mode === 3) {
+          checkAndAdd(u, v, faceDist);  checkAndAdd(u, v, -faceDist);
+          checkAndAdd(u, faceDist, v);  checkAndAdd(u, -faceDist, v);
+          checkAndAdd(faceDist, u, v);  checkAndAdd(-faceDist, u, v);
+        }
+      }
+    }
+  }
+
+  const rNorm = parseInt(colorHex.slice(1,3),16)/255;
+  const gNorm = parseInt(colorHex.slice(3,5),16)/255;
+  const bNorm = parseInt(colorHex.slice(5,7),16)/255;
+
+  const gltfJSON = {
+    asset: { version: "2.0", generator: "Gemini Fractal Core Engine" },
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{
+      primitives: [{
+        attributes: { POSITION: 1 },
+        indices: 0,
+        material: 0
+      }]
+    }],
+    materials: [{ pbrMetallicRoughness: { baseColorFactor: [rNorm, gNorm, bNorm, 1.0], roughnessFactor: 0.4, metallicFactor: 0.1 } }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36 * 2, target: 34963 }, 
+      { buffer: 0, byteOffset: 72, byteLength: cubes.length * 8 * 12, target: 34962 } 
+    ],
+    accessors: [
+      { bufferView: 0, byteOffset: 0, componentType: 5123, count: 36, type: "SCALAR" },
+      { bufferView: 1, byteOffset: 0, componentType: 5126, count: cubes.length * 8, type: "VEC3" }
+    ],
+    buffers: [{ byteLength: 0 }]
+  };
+
+  const baseIndices = [0,1,2,  0,2,3,  4,6,5,  4,7,6,  4,5,1,  4,1,0,  1,5,6,  1,6,2,  2,6,7,  2,7,3,  4,0,3,  4,3,7];
+  let indicesArray = new Uint16Array(36);
+  for(let i=0; i<36; i++) indicesArray[i] = baseIndices[i];
+
+  let positionsList = [];
+  cubes.forEach((cube) => {
+    const cx = cube[0], cy = cube[1], cz = cube[2];
+    const r = 0.48; 
+    const vertices = [
+      cx-r, cy-r, cz-r,  cx+r, cy-r, cz-r,  cx+r, cy+r, cz-r,  cx-r, cy+r, cz-r,
+      cx-r, cy-r, cz+r,  cx+r, cy-r, cz+r,  cx+r, cy+r, cz+r,  cx-r, cy+r, cz+r
+    ];
+    positionsList.push(...vertices);
+  });
+
+  let positionsArray = new Float32Array(positionsList);
+  if (cubes.length > 1) {
+    let combinedIndices = new Uint16Array(cubes.length * 36);
+    for(let c=0; c<cubes.length; c++) {
+      for(let i=0; i<36; i++) combinedIndices[c*36 + i] = baseIndices[i] + (c * 8);
+    }
+    indicesArray = combinedIndices;
+    gltfJSON.bufferViews[0].byteLength = indicesArray.byteLength;
+    gltfJSON.bufferViews[1].byteOffset = Math.ceil(indicesArray.byteLength / 4) * 4;
+    gltfJSON.bufferViews[1].byteLength = positionsArray.byteLength;
+    gltfJSON.accessors[0].count = indicesArray.byteLength / 2;
+    gltfJSON.accessors[1].count = cubes.length * 8;
+  }
+
+  const offsetPos = gltfJSON.bufferViews[1].byteOffset;
+  const totalLength = offsetPos + positionsArray.byteLength;
+  gltfJSON.buffers[0].byteLength = totalLength;
+
+  const jsonString = JSON.stringify(gltfJSON);
+  const jsonByteLength = Math.ceil(jsonString.length / 4) * 4;
+
+  const fullGLBLength = 12 + 8 + jsonByteLength + 8 + (totalLength);
+  const glbBuffer = new ArrayBuffer(fullGLBLength);
+  const view = new DataView(glbBuffer);
+
+  view.setUint32(0, 0x46546C67, true); 
+  view.setUint32(4, 2, true);          
+  view.setUint32(8, fullGLBLength, true);
+
+  view.setUint32(12, jsonByteLength, true);
+  view.setUint32(16, 0x4E4F534A, true); 
+  for (let i = 0; i < jsonString.length; i++) view.setUint8(20 + i, jsonString.charCodeAt(i));
+  for (let i = jsonString.length; i < jsonByteLength; i++) view.setUint8(20 + i, 0x20); 
+
+  const binMarkerOffset = 20 + jsonByteLength;
+  view.setUint32(binMarkerOffset, totalLength, true);
+  view.setUint32(binMarkerOffset + 4, 0x004E4942, true); 
+
+  const dataStartOffset = binMarkerOffset + 8;
+  const indicesUint8 = new Uint8Array(indicesArray.buffer, indicesArray.byteOffset, indicesArray.byteLength);
+  const positionsUint8 = new Uint8Array(positionsArray.buffer, positionsArray.byteOffset, positionsArray.byteLength);
+
+  const glbUint8 = new Uint8Array(glbBuffer);
+  glbUint8.set(indicesUint8, dataStartOffset);
+  glbUint8.set(positionsUint8, dataStartOffset + offsetPos);
+
+  const blob = new Blob([glbBuffer], { type: 'application/octet-stream' });
+  const downloadLink = document.createElement('a');
+  
+  let fn = `fractal_3d_y_rotated_${curSize}x${curSize}.glb`;
+  if(mode === 2) fn = `orthogonal_3d_axis_sum_${curSize}x${curSize}.glb`;
+  if(mode === 3) fn = `cube_skin_6faces_${curSize}x${curSize}.glb`;
+  
+  downloadLink.download = fn;
+  downloadLink.href = URL.createObjectURL(blob);
+  downloadLink.click();
+}
+
+function bindMouseControls(canvasId, mode) {
+  const canvas = document.getElementById(canvasId); if(!canvas) return;
+  canvas.addEventListener('mousedown', (e) => {
+    isInteracting = true; activeCanvasNum = mode;
+    lastMouseX = e.clientX; lastMouseY = e.clientY;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isInteracting || activeCanvasNum !== mode) return;
+    const deltaX = e.clientX - lastMouseX;
+    const deltaY = e.clientY - lastMouseY;
+    if (mode === 1) { rotY1 += deltaX * 0.01; rotX1 += deltaY * 0.01; } 
+    else if (mode === 2) { rotY2 += deltaX * 0.01; rotX2 += deltaY * 0.01; }
+    else if (mode === 3) { rotY3 += deltaX * 0.01; rotX3 += deltaY * 0.01; }
+    lastMouseX = e.clientX; lastMouseY = e.clientY;
+    renderAll3D();
+  });
+  window.addEventListener('mouseup', () => { isInteracting = false; activeCanvasNum = 0; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    if (mode === 1) zoom1 = Math.min(3.0, Math.max(0.3, zoom1 * factor));
+    else if (mode === 2) zoom2 = Math.min(3.0, Math.max(0.3, zoom2 * factor));
+    else if (mode === 3) zoom3 = Math.min(3.0, Math.max(0.3, zoom3 * factor));
+    renderAll3D();
+  }, { passive: false });
+}
+
+function generateAll() {
+  const stagesRow = document.querySelector('.stages-row');
+  const wrap1 = document.getElementById('wrap1');
+  const wrap2 = document.getElementById('wrap2');
+  const wrap3 = document.getElementById('wrap3');
+  
+  if(wrap1 && wrap2 && wrap3) {
+    wrap1.style.height = ''; wrap2.style.height = ''; wrap3.style.height = '';
+    wrap2.style.padding = ''; wrap3.style.padding = '';
+    if (curSize >= 7) {
+      stagesRow.style.gridTemplateColumns = '0.55fr 1fr 3.2fr';
+      wrap2.style.padding = '3px'; wrap3.style.padding = '6px';
+    } else if (curSize >= 6) {
+      stagesRow.style.gridTemplateColumns = '0.7fr 1.6fr 2.2fr';
+    } else {
+      stagesRow.style.gridTemplateColumns = '1fr 1.3fr 1.9fr';
+    }
+  }
+
+  const base = matrices[curSize];
+  const s = curSize;
+  const N = base.flat().reduce((a,v) => a+v, 0);
+
+  drawStage('fc1', base, 1);
+  drawStage('fc2', base, 2);
+  drawStage('fc3', base, 3);
+
+  renderAll3D();
+
+  const tbody = document.getElementById('statBody');
+  if(tbody) {
+    tbody.innerHTML = '';
+    const maxStage = 4;
+    for (let n=0; n<=maxStage; n++) {
+      const tr = document.createElement('tr');
+      const isLast = (n === maxStage);
+      const stageLabel = isLast ? 'n' : String(n);
+      const countLabel = n===0 ? '1' : (isLast ? `N<sup>n</sup>` : (n===1 ? String(N) : `${N}<sup>${n}</sup>`));
+      const areaLabel  = n===0 ? '1' : (isLast ? `(1/${s}<sup>2</sup>)<sup>n</sup>` : `(1/${s}<sup>2</sup>)<sup>${n}</sup>`);
+      const totalLabel = n===0 ? '1' : (isLast ? `(${N}/${s*s})<sup>n</sup>` : `(${N}/${s*s})<sup>${n}</sup>`);
+      tr.innerHTML = `<td class="hi">${stageLabel}</td><td>${countLabel}</td><td>${areaLabel}</td><td>${totalLabel}</td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  if (N > 0 && s > 1) {
+    const selfSim = (Math.log(N) / Math.log(s)).toFixed(4);
+    document.getElementById('selfSimDim').textContent = selfSim;
+    document.getElementById('selfSimFormula').innerHTML =
+      `D = log ${N} / log ${s}<br>= ${(Math.log(N)/Math.LN10).toFixed(4)} / ${(Math.log(s)/Math.LN10).toFixed(4)}<br>= <strong>${selfSim}</strong>`;
+
+    const n2 = countCells(base, 2); const n3 = countCells(base, 3);
+    let boxD = '—';
+    if (n2 > 0 && n3 > 0 && n2 !== n3) boxD = (Math.log(n3 / n2) / Math.log(s)).toFixed(4);
+    document.getElementById('boxDim').textContent = boxD;
+    if (boxD !== '—') {
+      document.getElementById('boxFormula').innerHTML = `D = (log ${n3} − log ${n2})<br>/ log ${s}<br>= <strong>${boxD}</strong>`;
+    }
+    document.getElementById('selfSimBar').style.width = Math.min(100, (parseFloat(selfSim)/2)*100) + '%';
+    document.getElementById('boxBar').style.width = (boxD !== '—' ? Math.min(100,(parseFloat(boxD)/2)*100) : 0) + '%';
+  } else {
+    document.getElementById('selfSimDim').textContent = '—'; document.getElementById('boxDim').textContent = '—';
+    document.getElementById('selfSimBar').style.width = '0%'; document.getElementById('boxBar').style.width = '0%';
+  }
+}
+
+function downloadCanvas(canvasId, stage) {
+  const canvas = document.getElementById(canvasId);
+  const a = document.createElement('a');
+  a.download = `fractal_${curSize}x${curSize}_stage${stage}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+window.clearAll = clearAll;
+window.generateAll = generateAll;
+window.downloadCanvas = downloadCanvas;
+window.renderAll3D = renderAll3D;
+window.saveGLB = saveGLB;
+
+window.addEventListener('resize', renderAll3D);
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildTabs(); buildCellGrid(); buildPresets();
+  bindMouseControls('ctx3dY', 1); bindMouseControls('ctx3dAxis', 2); bindMouseControls('ctx3dCubeSkin', 3);
+  generateAll(); animationStep();
+});
+</script>
+</body>
+</html>
