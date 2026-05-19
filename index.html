@@ -398,6 +398,13 @@ function countCells(matrix, depth) {
   return Math.pow(N, depth);
 }
 
+// 정육면체 스킨의 6면이 서로 0.5칸씩 밀려 벌어지지 않도록,
+// 모든 면의 큐브 중심을 같은 정수 격자 경계 안쪽에 맞춥니다.
+// 예: n=27이면 좌표 중심 범위가 -13~13이 되어 모서리 큐브가 하나로 모입니다.
+function getCubeSkinFaceDist(n) {
+  return Math.max(0, n / 2 - 0.5);
+}
+
 /* 3D 렌더링 엔진 코어 (모드 3 정육면체 6면 스킨 매핑 기술 포함) */
 function draw3DCore(canvasId, mode) {
   const canvas = document.getElementById(canvasId); if (!canvas) return;
@@ -433,7 +440,7 @@ function draw3DCore(canvasId, mode) {
       if (grid[r][c] === 1) {
         const u = c - offset + 0.5;
         const v = r - offset + 0.5;
-        const faceDist = offset; // 정육면체 외벽 거리 변수
+        const faceDist = getCubeSkinFaceDist(n); // 6면 모서리가 한 격자점에서 만나도록 보정
 
         if (mode === 1) {
           addVoxel(u, 0, v);
@@ -547,7 +554,7 @@ function saveGLB(mode) {
       if (grid[r][c] === 1) {
         const u = c - offset + 0.5;
         const v = r - offset + 0.5;
-        const faceDist = offset;
+        const faceDist = getCubeSkinFaceDist(n);
 
         if (mode === 1) {
           checkAndAdd(u, 0, v); checkAndAdd(-v, 0, u);
@@ -596,7 +603,7 @@ function saveGLB(mode) {
   let positionsList = [];
   cubes.forEach((cube) => {
     const cx = cube[0], cy = cube[1], cz = cube[2];
-    const r = 0.48; 
+    const r = 0.5; 
     const vertices = [
       cx-r, cy-r, cz-r,  cx+r, cy-r, cz-r,  cx+r, cy+r, cz-r,  cx-r, cy+r, cz-r,
       cx-r, cy-r, cz+r,  cx+r, cy-r, cz+r,  cx+r, cy+r, cz+r,  cx-r, cy+r, cz+r
